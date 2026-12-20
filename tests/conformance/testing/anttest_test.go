@@ -156,32 +156,43 @@ func TestConformanceIsolateAfterTheTestEnds(t *testing.T) {
 // a double column takes the same text (#567). SQLite loses the digits
 // anyway (#460), so it is not in the list.
 func TestConformanceAnttestLoadDecimal(t *testing.T) {
-	testdb.ForOnly(t, []string{"postgres", "mysql", "mariadb", "sqlserver"}, func(t *testing.T, target testdb.Target) {
-		double := map[string]string{
-			"postgres":  "DOUBLE PRECISION",
-			"mysql":     "DOUBLE",
-			"mariadb":   "DOUBLE",
-			"sqlserver": "FLOAT",
-		}[target.Name]
+	testdb.ForOnly(
+		t,
+		[]string{"postgres", "mysql", "mariadb", "sqlserver"},
+		func(t *testing.T, target testdb.Target) {
+			double := map[string]string{
+				"postgres":  "DOUBLE PRECISION",
+				"mysql":     "DOUBLE",
+				"mariadb":   "DOUBLE",
+				"sqlserver": "FLOAT",
+			}[target.Name]
 
-		_, err := target.DB.ExecContext(
-			t.Context(),
-			"CREATE TABLE invoices (id "+fixture.Serials[target.Name]+
-				", amount DECIMAL(30,10) NOT NULL, ratio "+double+" NOT NULL)",
-		)
-		require.NoError(t, err)
+			_, err := target.DB.ExecContext(
+				t.Context(),
+				"CREATE TABLE invoices (id "+fixture.Serials[target.Name]+
+					", amount DECIMAL(30,10) NOT NULL, ratio "+double+" NOT NULL)",
+			)
+			require.NoError(t, err)
 
-		app := fixture.OpenApp(t, target)
-		rows := `[{"id": 1, "amount": 12345678901234567890.1234567891, "ratio": 0.1}]`
-		anttest.Load(t, app, fstest.MapFS{"invoices.json": {Data: []byte(rows)}}, "invoices.json")
+			app := fixture.OpenApp(t, target)
+			rows := `[{"id": 1, "amount": 12345678901234567890.1234567891, "ratio": 0.1}]`
+			anttest.Load(
+				t,
+				app,
+				fstest.MapFS{"invoices.json": {Data: []byte(rows)}},
+				"invoices.json",
+			)
 
-		var amount string
-		var ratio float64
-		require.NoError(
-			t,
-			target.DB.QueryRowContext(t.Context(), "SELECT amount, ratio FROM invoices").Scan(&amount, &ratio),
-		)
-		require.Equal(t, "12345678901234567890.1234567891", amount)
-		require.InDelta(t, 0.1, ratio, 1e-9)
-	})
+			var amount string
+			var ratio float64
+			require.NoError(
+				t,
+				target.DB.QueryRowContext(t.Context(), "SELECT amount, ratio FROM invoices").
+					Scan(&amount, &ratio),
+			)
+
+			require.Equal(t, "12345678901234567890.1234567891", amount)
+			require.InDelta(t, 0.1, ratio, 1e-9)
+		},
+	)
 }
