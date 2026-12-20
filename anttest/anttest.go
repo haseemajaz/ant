@@ -391,7 +391,10 @@ func plain(v any) (any, error) {
 			return n, nil
 		}
 
-		return v.Float64()
+		// The exact digits the file wrote: a float64 would round a
+		// decimal past about 17 digits (#567). Drivers take the text
+		// for decimal and double columns alike.
+		return v.String(), nil
 	case map[string]any, []any:
 		text, err := json.Marshal(v)
 
