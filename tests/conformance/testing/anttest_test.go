@@ -183,8 +183,10 @@ func TestConformanceAnttestLoadDecimal(t *testing.T) {
 				"invoices.json",
 			)
 
-			var amount string
-			var ratio float64
+			var (
+				amount string
+				ratio  float64
+			)
 			require.NoError(
 				t,
 				target.DB.QueryRowContext(t.Context(), "SELECT amount, ratio FROM invoices").
